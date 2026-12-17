@@ -42,6 +42,7 @@ fn ruta_segura(relativa: &str) -> Result<PathBuf, String> {
     let mut out = carpeta_base()?;
     let mut partes = 0;
     for parte in relativa.split(['/', '\\']) {
+        if parte.trim() == ".." { return Err("Ruta no válida".into()); }
         let limpia: String = parte.chars().map(|c| if "<>:\"|?*".contains(c) || (c as u32) < 32 { '_' } else { c }).collect();
         let limpia = limpia.trim().trim_end_matches('.').to_string();
         if limpia.is_empty() || limpia == "." { continue; }
