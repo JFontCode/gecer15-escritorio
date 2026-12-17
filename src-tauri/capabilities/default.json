@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "gecer15-remoto",
+  "description": "GECER 15 (sitio web) puede llamar a los comandos del programa para el respaldo local y las notificaciones.",
+  "windows": ["main"],
+  "remote": { "urls": ["https://gecer15.vercel.app/*"] },
+  "permissions": ["core:default"]
+}

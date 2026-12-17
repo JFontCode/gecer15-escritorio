@@ -1,0 +1,45 @@
+# Compila el instalador de Windows gratis en GitHub Actions y lo publica en Releases.
+# Se ejecuta al subir una etiqueta v* (por ejemplo v1.0.1) o a mano desde la pestaña Actions.
+name: Publicar instalador
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: Pruebas de la ruta segura
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
+      - uses: tauri-apps/tauri-action@v0
+        id: tauri
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: v__VERSION__
+          releaseName: 'GECER 15 para Windows v__VERSION__'
+          releaseBody: 'Descargue GECER15-Instalador.exe y ábralo. Si Windows muestra «Windows protegió su PC», pulse «Más información» y luego «Ejecutar de todas formas».'
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+      # Copia con nombre fijo: el enlace .../releases/latest/download/GECER15-Instalador.exe siempre baja la última versión
+      - name: Instalador con nombre fijo
+        shell: bash
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          exe=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
+          cp "$exe" GECER15-Instalador.exe
+          gh release upload "v${{ steps.tauri.outputs.appVersion }}" GECER15-Instalador.exe --clobber
